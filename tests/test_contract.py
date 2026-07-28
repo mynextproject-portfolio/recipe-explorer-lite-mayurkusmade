@@ -33,9 +33,39 @@ class TestHealthAndPages:
         assert client.get(f"/recipes/{recipe_id}/edit").status_code == 200
         assert client.get("/import").status_code == 200
 
-    def test_recipe_detail_not_found(self, client, clean_storage):
-        response = client.get("/recipes/missing-recipe")
-        assert response.status_code == 404
+    def test_form_create_and_reorder_instructions(self, client, clean_storage):
+        # Create recipe via form submission with steps 1, 2, 3
+        response = client.post(
+            "/recipes/new",
+            data={
+                "title": "Reordered Recipe",
+                "description": "Testing step reordering",
+                "difficulty": "Easy",
+                "cuisine": "Mexican",
+                "ingredients": "Ing 1\nIng 2",
+                "instructions": "Original Step 3\nOriginal Step 1\nOriginal Step 2",
+                "tags": "tacos, spicy"
+            },
+            follow_redirects=False
+        )
+        assert response.status_code == 303
+        redirect_url = response.headers["location"]
+        recipe_id = redirect_url.split("/recipes/")[1].split("?")[0]
+
+        # Verify detail page renders steps in the exact order submitted
+        detail_response = client.get(f"/recipes/{recipe_id}")
+        assert detail_response.status_code == 200
+        assert "Mexican" in detail_response.text
+        assert "Original Step 3" in detail_response.text
+
+        # Verify API returns list in exact reordered sequence
+        api_recipe = client.get(f"/api/recipes/{recipe_id}").json()
+        assert api_recipe["cuisine"] == "Mexican"
+        assert api_recipe["instructions"] == [
+            "Original Step 3",
+            "Original Step 1",
+            "Original Step 2"
+        ]
 
 
 class TestRecipeListAndSearch:

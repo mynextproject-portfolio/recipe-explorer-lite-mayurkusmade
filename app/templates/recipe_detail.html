@@ -18,12 +18,18 @@
         <p class="lead">{{ recipe.description }}</p>
         
         <div class="row mb-4">
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <h6>Difficulty Level</h6>
                 <span class="badge bg-{% if recipe.difficulty == 'Easy' %}success{% elif recipe.difficulty == 'Medium' %}warning{% else %}danger{% endif %} fs-6">{{ recipe.difficulty }}</span>
             </div>
+            {% if recipe.cuisine %}
+            <div class="col-md-4">
+                <h6>Cuisine / Region</h6>
+                <span class="badge bg-info text-dark fs-6">{{ recipe.cuisine }}</span>
+            </div>
+            {% endif %}
             {% if recipe.tags %}
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <h6>Tags</h6>
                 <div>
                     {% for tag in recipe.tags %}
@@ -46,14 +52,22 @@
             </ul>
         </div>
         
-        <!-- Instructions -->
+        <!-- Instructions Steps -->
         <div class="mb-4">
             <h3>Instructions</h3>
-            <div class="card">
-                <div class="card-body">
-                    <p class="card-text" style="white-space: pre-line;">{{ recipe.instructions }}</p>
-                </div>
-            </div>
+            <ol class="list-group list-group-numbered">
+                {% if recipe.instructions is string %}
+                    {% for step in recipe.instructions.split('\n') %}
+                        {% if step.strip() %}
+                        <li class="list-group-item">{{ step.strip() }}</li>
+                        {% endif %}
+                    {% endfor %}
+                {% else %}
+                    {% for step in recipe.instructions %}
+                    <li class="list-group-item">{{ step }}</li>
+                    {% endfor %}
+                {% endif %}
+            </ol>
         </div>
     </div>
     
@@ -83,6 +97,9 @@
                     <div><strong>Updated:</strong> {{ recipe.updated_at.strftime('%B %d, %Y') }}</div>
                     <div><strong>Ingredients:</strong> {{ recipe.ingredients|length }}</div>
                     <div><strong>Difficulty:</strong> {{ recipe.difficulty }}</div>
+                    {% if recipe.cuisine %}
+                    <div><strong>Cuisine:</strong> {{ recipe.cuisine }}</div>
+                    {% endif %}
                 </small>
             </div>
         </div>
