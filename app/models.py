@@ -20,9 +20,25 @@ class RecipeBase(BaseModel):
     title: str = Field(..., min_length=1, max_length=MAX_TITLE_LENGTH)
     description: str = Field(..., min_length=1, max_length=MAX_DESCRIPTION_LENGTH)
     ingredients: List[str] = Field(..., min_length=1, max_length=MAX_INGREDIENTS)
-    instructions: str = Field(..., min_length=1, max_length=MAX_INSTRUCTIONS_LENGTH)
+    instructions: List[str] = Field(..., min_length=1)
     tags: List[str] = Field(default_factory=list)
+    cuisine: Optional[str] = Field(default=None, max_length=100)
     difficulty: DifficultyLevel
+
+    @field_validator("instructions", mode="before")
+    @classmethod
+    def parse_instructions(cls, value):
+        if isinstance(value, str):
+            steps = [s.strip() for s in value.split("\n") if s.strip()]
+            if not steps:
+                raise ValueError("Instructions cannot be empty")
+            return steps
+        if isinstance(value, list):
+            steps = [str(s).strip() for s in value if str(s).strip()]
+            if not steps:
+                raise ValueError("Instructions cannot be empty")
+            return steps
+        return value
 
     @field_validator("ingredients")
     @classmethod
@@ -31,12 +47,20 @@ class RecipeBase(BaseModel):
             raise ValueError("Ingredients cannot be empty or whitespace-only strings")
         return value
 
-    @field_validator("title", "description", "instructions")
+    @field_validator("title", "description")
     @classmethod
     def fields_must_not_be_blank(cls, value: str) -> str:
         if not value.strip():
             raise ValueError("Field cannot be empty or whitespace-only")
         return value.strip()
+
+    @field_validator("cuisine")
+    @classmethod
+    def clean_cuisine(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None:
+            cleaned = value.strip()
+            return cleaned if cleaned else None
+        return None
 
 
 class Recipe(RecipeBase):

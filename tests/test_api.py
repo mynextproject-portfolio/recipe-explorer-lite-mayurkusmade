@@ -37,11 +37,15 @@ def test_create_and_get_recipe(client, clean_storage, sample_recipe_data):
     assert "title" in recipe
     assert "created_at" in recipe
     assert recipe["title"] == sample_recipe_data["title"]
+    assert recipe["cuisine"] == "Test Cuisine"
+    assert isinstance(recipe["instructions"], list)
+    assert len(recipe["instructions"]) == 2
     
     # Get recipe
     get_response = client.get(f"/api/recipes/{recipe['id']}")
     assert get_response.status_code == 200
     assert get_response.json()["id"] == recipe["id"]
+    assert get_response.json()["cuisine"] == "Test Cuisine"
 
 
 def test_recipe_not_found(client, clean_storage):
