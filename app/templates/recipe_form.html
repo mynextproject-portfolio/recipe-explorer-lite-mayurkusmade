@@ -33,6 +33,14 @@
                 <label for="description" class="form-label">Description</label>
                 <textarea class="form-control" id="description" name="description" rows="3" required>{% if recipe %}{{ recipe.description }}{% endif %}</textarea>
             </div>
+
+            <!-- Cuisine Field -->
+            <div class="mb-3">
+                <label for="cuisine" class="form-label">Cuisine / Region</label>
+                <input type="text" class="form-control" id="cuisine" name="cuisine" 
+                       value="{% if recipe and recipe.cuisine %}{{ recipe.cuisine }}{% endif %}"
+                       placeholder="e.g. Canadian, Russian, Chinese, Italian">
+            </div>
             
             <div class="mb-3">
                 <label for="difficulty" class="form-label">Difficulty Level</label>
@@ -47,7 +55,7 @@
             <div class="mb-3">
                 <label for="tags" class="form-label">Tags (comma-separated)</label>
                 <input type="text" class="form-control" id="tags" name="tags" 
-                       value="{% if recipe %}{{ recipe.tags|join(', ') }}{% endif %}"
+                       value="{% if recipe and recipe.tags %}{{ recipe.tags|join(', ') }}{% endif %}"
                        placeholder="e.g. vegetarian, quick, healthy">
             </div>
             
@@ -78,15 +86,58 @@
                 <button type="button" id="add-ingredient" class="btn btn-outline-primary btn-sm">
                     + Add Ingredient
                 </button>
-                <!-- Hidden textarea to submit ingredients -->
                 <textarea name="ingredients" id="ingredients-data" style="display: none;"></textarea>
             </div>
             
-            <!-- Instructions Section -->
+            <!-- Reorderable Instructions Steps Section -->
             <div class="mb-4">
-                <label for="instructions" class="form-label">Instructions</label>
-                <textarea class="form-control" id="instructions" name="instructions" rows="8" required 
-                          placeholder="Enter complete cooking instructions...">{% if recipe %}{{ recipe.instructions }}{% endif %}</textarea>
+                <label class="form-label">Instruction Steps (Use ↑ / ↓ to reorder steps)</label>
+                <div id="instructions-container">
+                    {% if recipe and recipe.instructions %}
+                        {% if recipe.instructions is string %}
+                            {% for step in recipe.instructions.split('\n') %}
+                                {% if step.strip() %}
+                                <div class="instruction-item mb-2">
+                                    <div class="input-group">
+                                        <span class="input-group-text font-monospace fw-bold step-number">{{ loop.index }}</span>
+                                        <textarea class="form-control instruction-input" rows="2" required>{{ step.strip() }}</textarea>
+                                        <button type="button" class="btn btn-outline-secondary move-instruction-up" title="Move Up">↑</button>
+                                        <button type="button" class="btn btn-outline-secondary move-instruction-down" title="Move Down">↓</button>
+                                        <button type="button" class="btn btn-outline-danger remove-instruction" title="Remove">Remove</button>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            {% endfor %}
+                        {% else %}
+                            {% for step in recipe.instructions %}
+                            <div class="instruction-item mb-2">
+                                <div class="input-group">
+                                    <span class="input-group-text font-monospace fw-bold step-number">{{ loop.index }}</span>
+                                    <textarea class="form-control instruction-input" rows="2" required>{{ step }}</textarea>
+                                    <button type="button" class="btn btn-outline-secondary move-instruction-up" title="Move Up">↑</button>
+                                    <button type="button" class="btn btn-outline-secondary move-instruction-down" title="Move Down">↓</button>
+                                    <button type="button" class="btn btn-outline-danger remove-instruction" title="Remove">Remove</button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% else %}
+                        <div class="instruction-item mb-2">
+                            <div class="input-group">
+                                <span class="input-group-text font-monospace fw-bold step-number">1</span>
+                                <textarea class="form-control instruction-input" rows="2" 
+                                          placeholder="Enter instruction step..." required></textarea>
+                                <button type="button" class="btn btn-outline-secondary move-instruction-up" title="Move Up">↑</button>
+                                <button type="button" class="btn btn-outline-secondary move-instruction-down" title="Move Down">↓</button>
+                                <button type="button" class="btn btn-outline-danger remove-instruction" title="Remove">Remove</button>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+                <button type="button" id="add-instruction" class="btn btn-outline-primary btn-sm">
+                    + Add Step
+                </button>
+                <textarea name="instructions" id="instructions-data" style="display: none;"></textarea>
             </div>
             
             <!-- Submit Buttons -->
@@ -103,8 +154,8 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="/static/js/form.js"></script>
 <script>
-// Form submission handler to collect dynamic fields
 document.querySelector('form').addEventListener('submit', function(e) {
     // Collect ingredients
     const ingredients = [];
@@ -114,6 +165,15 @@ document.querySelector('form').addEventListener('submit', function(e) {
         }
     });
     document.getElementById('ingredients-data').value = ingredients.join('\n');
+
+    // Collect instruction steps in current DOM order
+    const steps = [];
+    document.querySelectorAll('.instruction-input').forEach(textarea => {
+        if (textarea.value.trim()) {
+            steps.push(textarea.value.trim());
+        }
+    });
+    document.getElementById('instructions-data').value = steps.join('\n');
 });
 </script>
 {% endblock %}

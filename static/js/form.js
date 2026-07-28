@@ -1,10 +1,9 @@
-// Dynamic form fields for ingredients and instructions
+// Dynamic form fields for ingredients and instructions with step reordering
 
-var MAX_INGREDIENTS = 20;
-const maxInstructions = 15;
+var MAX_INGREDIENTS = 50;
 
 document.addEventListener('DOMContentLoaded', function() {
-    console.log('Form JS loaded');  // Debug log
+    console.log('Form JS loaded');
     
     // Ingredients functionality
     const ingredientsContainer = document.getElementById('ingredients-container');
@@ -17,7 +16,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     if (ingredientsContainer) {
-        // Add event listeners to existing remove buttons
         ingredientsContainer.addEventListener('click', function(e) {
             if (e.target.classList.contains('remove-ingredient')) {
                 removeIngredient(e.target);
@@ -36,22 +34,27 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     if (instructionsContainer) {
-        // Add event listeners to existing remove buttons
         instructionsContainer.addEventListener('click', function(e) {
-            if (e.target.classList.contains('remove-instruction')) {
-                removeInstruction(e.target);
+            const button = e.target.closest('button');
+            if (!button) return;
+            
+            if (button.classList.contains('remove-instruction')) {
+                removeInstruction(button);
+            } else if (button.classList.contains('move-instruction-up')) {
+                moveInstructionUp(button);
+            } else if (button.classList.contains('move-instruction-down')) {
+                moveInstructionDown(button);
             }
         });
     }
     
-    // Update instruction numbers when page loads
     updateInstructionNumbers();
 });
 
 function addIngredient() {
     const container = document.getElementById('ingredients-container');
+    if (!container) return;
     
-    // Check max ingredients (not enforced in backend)
     var currentCount = container.children.length;
     if (currentCount >= MAX_INGREDIENTS) {
         alert("Maximum " + MAX_INGREDIENTS + " ingredients allowed");
@@ -70,21 +73,21 @@ function addIngredient() {
     `;
     
     container.appendChild(ingredientDiv);
-    console.log("Added ingredient field");  // Another debug log
 }
 
 function removeIngredient(button) {
     const ingredientItem = button.closest('.ingredient-item');
     const container = document.getElementById('ingredients-container');
     
-    // Don't remove if it's the only ingredient
-    if (container.children.length > 1) {
+    if (container && container.children.length > 1) {
         ingredientItem.remove();
     }
 }
 
 function addInstruction() {
     const container = document.getElementById('instructions-container');
+    if (!container) return;
+    
     const instructionDiv = document.createElement('div');
     instructionDiv.className = 'instruction-item mb-2';
     
@@ -92,23 +95,43 @@ function addInstruction() {
     
     instructionDiv.innerHTML = `
         <div class="input-group">
-            <span class="input-group-text">${nextNumber}</span>
+            <span class="input-group-text font-monospace fw-bold step-number">${nextNumber}</span>
             <textarea class="form-control instruction-input" rows="2" 
                       placeholder="Enter instruction step..." required></textarea>
-            <button type="button" class="btn btn-outline-danger remove-instruction">Remove</button>
+            <button type="button" class="btn btn-outline-secondary move-instruction-up" title="Move Up">↑</button>
+            <button type="button" class="btn btn-outline-secondary move-instruction-down" title="Move Down">↓</button>
+            <button type="button" class="btn btn-outline-danger remove-instruction" title="Remove">Remove</button>
         </div>
     `;
     
     container.appendChild(instructionDiv);
+    updateInstructionNumbers();
 }
 
 function removeInstruction(button) {
     const instructionItem = button.closest('.instruction-item');
     const container = document.getElementById('instructions-container');
     
-    // Don't remove if it's the only instruction
-    if (container.children.length > 1) {
+    if (container && container.children.length > 1) {
         instructionItem.remove();
+        updateInstructionNumbers();
+    }
+}
+
+function moveInstructionUp(button) {
+    const item = button.closest('.instruction-item');
+    const prevItem = item.previousElementSibling;
+    if (prevItem && prevItem.classList.contains('instruction-item')) {
+        item.parentNode.insertBefore(item, prevItem);
+        updateInstructionNumbers();
+    }
+}
+
+function moveInstructionDown(button) {
+    const item = button.closest('.instruction-item');
+    const nextItem = item.nextElementSibling;
+    if (nextItem && nextItem.classList.contains('instruction-item')) {
+        item.parentNode.insertBefore(nextItem, item);
         updateInstructionNumbers();
     }
 }
@@ -119,9 +142,15 @@ function updateInstructionNumbers() {
     
     const instructionItems = container.querySelectorAll('.instruction-item');
     instructionItems.forEach((item, index) => {
-        const numberSpan = item.querySelector('.input-group-text');
+        const numberSpan = item.querySelector('.step-number');
         if (numberSpan) {
             numberSpan.textContent = index + 1;
         }
+        
+        const upBtn = item.querySelector('.move-instruction-up');
+        const downBtn = item.querySelector('.move-instruction-down');
+        
+        if (upBtn) upBtn.disabled = (index === 0);
+        if (downBtn) downBtn.disabled = (index === instructionItems.length - 1);
     });
 }
